@@ -7,6 +7,7 @@ import sqlite3
 import urllib.error
 import urllib.parse
 import urllib.request
+import os
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -24,7 +25,11 @@ from reading_plan import get_plan
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "bible1yr-dev-change-in-production"
-DATABASE = Path(__file__).parent / "bible1yr.db"
+# DATABASE = Path(__file__).parent / "bible1yr.db"
+
+DATA_DIR = Path(os.environ.get("DATA_DIR", Path(__file__).parent))
+DATABASE = DATA_DIR / "bible1yr.db"
+
 READING_PLAN = get_plan()
 BIBLE_API_BASE = "https://bible-api.com"
 # bible-api.com does not offer NIV; these are the available translation ids
