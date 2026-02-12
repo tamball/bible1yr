@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome — Bible in One Year</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="welcome-body">
+  <main class="welcome-page">
+    <header class="welcome-header">
+      <h1>Bible in One Year</h1>
+      <p class="tagline">Read, reflect, apply, pray. Day by day.</p>
+    </header>
+    <p class="welcome-intro">Before you begin, we need a few details so the app can track your progress and help you share with your spiritual director.</p>
+
+    <form method="post" class="welcome-form card">
+      <h2>Your plan</h2>
+      <label for="start_day">
+        <span class="label-title">Start day</span>
+        <span class="label-hint">Which day (1–365) are you starting from? Use 1 if you’re beginning at the start.</span>
+      </label>
+      <input type="number" id="start_day" name="start_day" min="1" max="365" value="{{ settings.start_day or '1' }}">
+      <label for="start_date">
+        <span class="label-title">Start date</span>
+        <span class="label-hint">When did you start (or will you start) reading? Used for “today’s” day and progress.</span>
+      </label>
+      <input type="date" id="start_date" name="start_date" value="{{ settings.start_date or '' }}" required>
+
+      <h2>Spiritual director (optional)</h2>
+      <p class="label-hint">You can send your reflections to a spiritual director from the app. Add their details now or later in Settings.</p>
+      <label for="director_name">
+        <span class="label-title">Name</span>
+      </label>
+      <input type="text" id="director_name" name="director_name" value="{{ settings.director_name or '' }}" placeholder="e.g. Fr. John">
+      <label for="director_email">
+        <span class="label-title">Email</span>
+      </label>
+      <input type="email" id="director_email" name="director_email" value="{{ settings.director_email or '' }}" placeholder="director@example.com">
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Start my plan</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

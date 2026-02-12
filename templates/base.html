@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Bible in One Year{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="{{ url_for('index') }}" class="logo">Bible in One Year</a>
+      <nav class="main-nav">
+        <a href="{{ url_for('calendar') }}" class="nav-link nav-link-calendar">Calendar</a>
+        <a href="{{ url_for('settings') }}" class="nav-link nav-link-settings">Settings</a>
+      </nav>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-track">
+        <div class="progress-bar" role="progressbar" aria-valuenow="{{ progress_current_day }}" aria-valuemin="1" aria-valuemax="{{ progress_total_days }}" style="width: {{ progress_percent }}%;"></div>
+      </div>
+      <span class="progress-label">Day {{ progress_current_day }} of {{ progress_total_days }}</span>
+    </div>
+    {% if days_with_reflections is defined and days_with_reflections is not none %}
+    <div class="encouragement">
+      <strong>{{ days_with_reflections }}</strong> day{{ 's' if days_with_reflections != 1 else '' }} with reflection{{ 's' if days_with_reflections != 1 else '' }}.
+      <span class="encouragement-msg">{% if progress_percent >= 100 %}You finished the plan! Well done.{% elif days_with_reflections >= 7 %}Keep going — you're building a habit.{% elif days_with_reflections > 0 %}Every day in the Word counts.{% else %}Start today — one day at a time.{% endif %}</span>
+      {% if earned_badges %}
+      <div class="badges-strip">
+        {% for badge in earned_badges %}
+          <span class="badge-pill">{{ badge }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </header>
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <p>Read, reflect, apply, pray. Day by day.</p>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

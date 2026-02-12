@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Day {{ day }} — Bible in One Year{% endblock %}
+
+{% block content %}
+<article class="day-page">
+  <div class="day-nav">
+    {% if day > 1 %}
+      <a href="{{ url_for('day', day=day - 1) }}" class="btn btn-secondary">← Day {{ day - 1 }}</a>
+    {% else %}
+      <span class="btn btn-secondary disabled">← Previous</span>
+    {% endif %}
+    <span class="day-badge">Day {{ day }} of {{ total_days }}</span>
+    {% if day < total_days %}
+      <a href="{{ url_for('day', day=day + 1) }}" class="btn btn-secondary">Day {{ day + 1 }} →</a>
+    {% else %}
+      <span class="btn btn-secondary disabled">Next →</span>
+    {% endif %}
+  </div>
+
+  <p class="suggested-date">Starting date: {{ suggested_date }}</p>
+
+  <section class="reading-assignment card">
+    <h2>Today’s Reading</h2>
+    <p class="passages">
+      {% for pr in passage_refs %}
+        <button type="button" class="passage-link" data-ref="{{ pr.ref }}" title="Click to read">{{ pr.label }}</button>{% if not loop.last %}, {% endif %}
+      {% endfor %}
+    </p>
+    <p class="reading-note">Click a reference above to read the passage here, or use your Bible or app.</p>
+  </section>
+
+  <div id="passage-modal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop" id="passage-modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="passage-modal-title"></h2>
+        <button type="button" class="modal-close" id="passage-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="passage-loading">Loading…</div>
+        <div id="passage-text" class="passage-text"></div>
+        <div id="passage-error" class="passage-error"></div>
+      </div>
+    </div>
+  </div>
+
+  <form id="reflection-form" class="reflection-form" method="post" action="{{ url_for('day', day=day) }}">
+    <section class="reflection-questions card">
+      <h2>Reflection Questions</h2>
+      <ul class="questions-list">
+        {% for q in questions %}
+          <li>{{ q }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="fields card">
+      <label for="summary">
+        <span class="label-title">Summary</span>
+        <span class="label-hint">In a few sentences, what did today’s reading say?</span>
+      </label>
+      <textarea id="summary" name="summary" rows="4" placeholder="Brief summary of the passage…">{{ entry.summary if entry else '' }}</textarea>
+    </section>
+
+    <section class="fields card">
+      <label for="reflection">
+        <span class="label-title">Reflection</span>
+        <span class="label-hint">What struck you? What is the Lord showing you?</span>
+      </label>
+      <textarea id="reflection" name="reflection" rows="5" placeholder="Your reflection…">{{ entry.reflection if entry else '' }}</textarea>
+    </section>
+
+    <section class="fields card">
+      <label for="application">
+        <span class="label-title">Application</span>
+        <span class="label-hint">One concrete way to live this out today (or this week).</span>
+      </label>
+      <textarea id="application" name="application" rows="3" placeholder="How will you apply this?">{{ entry.application if entry else '' }}</textarea>
+    </section>
+
+    <section class="fields card">
+      <label for="prayer">
+        <span class="label-title">Prayer</span>
+        <span class="label-hint">Write a short prayer in response to the reading.</span>
+      </label>
+      <textarea id="prayer" name="prayer" rows="4" placeholder="Your prayer…">{{ entry.prayer if entry else '' }}</textarea>
+    </section>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save</button>
+      <button type="button" id="send-to-director-btn" class="btn btn-outline">Send to Spiritual Director</button>
+    </div>
+    <p id="autosave-status" class="autosave-status" aria-live="polite"></p>
+  </form>
+
+  {% if entry and entry.updated_at %}
+    <p class="saved-at" id="last-saved">Last saved: {{ entry.updated_at[:10] }}</p>
+  {% endif %}
+</article>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const day = {{ day }};
+  const form = document.getElementById('reflection-form');
+  const fields = ['summary', 'reflection', 'application', 'prayer'];
+  const autosaveStatus = document.getElementById('autosave-status');
+  const lastSavedEl = document.getElementById('last-saved');
+  const AUTOSAVE_DELAY_MS = 1500;
+  let autosaveTimeout = null;
+
+  function getPayload() {
+    const p = {};
+    fields.forEach(function(name) {
+      const el = document.getElementById(name);
+      p[name] = el ? el.value : '';
+    });
+    return p;
+  }
+
+  function save(showStatus) {
+    if (showStatus && autosaveStatus) {
+      autosaveStatus.textContent = 'Saving…';
+      autosaveStatus.classList.add('saving');
+    }
+    fetch('/api/entry/' + day, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(getPayload())
+    })
+      .then(function(r) { return r.json(); })
+      .then(function() {
+        if (autosaveStatus) {
+          autosaveStatus.textContent = 'Saved.';
+          autosaveStatus.classList.remove('saving');
+          var d = new Date();
+          if (lastSavedEl) lastSavedEl.textContent = 'Last saved: ' + d.toISOString().slice(0, 10);
+          setTimeout(function() { autosaveStatus.textContent = ''; }, 2000);
+        }
+      })
+      .catch(function() {
+        if (autosaveStatus) {
+          autosaveStatus.textContent = 'Save failed. Try Save button.';
+          autosaveStatus.classList.remove('saving');
+        }
+      });
+  }
+
+  function scheduleAutosave() {
+    if (autosaveTimeout) clearTimeout(autosaveTimeout);
+    autosaveTimeout = setTimeout(function() {
+      autosaveTimeout = null;
+      save(true);
+    }, AUTOSAVE_DELAY_MS);
+  }
+
+  fields.forEach(function(name) {
+    var el = document.getElementById(name);
+    if (el) {
+      el.addEventListener('input', scheduleAutosave);
+      el.addEventListener('change', scheduleAutosave);
+    }
+  });
+
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    save(true);
+  });
+
+  var directorEmail = {{ director_email|tojson }};
+  var passagesStr = {{ passages_str|tojson }};
+  document.getElementById('send-to-director-btn').addEventListener('click', function() {
+    var p = getPayload();
+    var parts = [];
+    if (p.summary) parts.push('Summary:\n' + p.summary);
+    if (p.reflection) parts.push('Reflection:\n' + p.reflection);
+    if (p.application) parts.push('Application:\n' + p.application);
+    if (p.prayer) parts.push('Prayer:\n' + p.prayer);
+    var body = 'Bible in One Year — Day ' + day + ' (' + passagesStr + ')\n\n' + parts.join('\n\n');
+    var subject = encodeURIComponent('Bible in One Year — Day ' + day + ' reflection');
+    var mailto = 'mailto:' + (directorEmail ? encodeURIComponent(directorEmail) : '') + '?subject=' + subject + '&body=' + encodeURIComponent(body);
+    window.location.href = mailto;
+  });
+
+  var modal = document.getElementById('passage-modal');
+  var titleEl = document.getElementById('passage-modal-title');
+  var loadingEl = document.getElementById('passage-loading');
+  var textEl = document.getElementById('passage-text');
+  var errorEl = document.getElementById('passage-error');
+  var closeBtn = document.getElementById('passage-modal-close');
+  var backdrop = document.getElementById('passage-modal-backdrop');
+
+  function showModal() {
+    modal.classList.add('modal-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open-body');
+  }
+  function hideModal() {
+    modal.classList.remove('modal-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open-body');
+  }
+
+  document.querySelectorAll('.passage-link').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var ref = this.getAttribute('data-ref');
+      if (!ref) return;
+      titleEl.textContent = ref;
+      loadingEl.style.display = 'block';
+      textEl.style.display = 'none';
+      textEl.textContent = '';
+      errorEl.style.display = 'none';
+      errorEl.textContent = '';
+      showModal();
+      fetch('/api/passage?ref=' + encodeURIComponent(ref))
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          loadingEl.style.display = 'none';
+          if (data.error) {
+            errorEl.textContent = data.error;
+            errorEl.style.display = 'block';
+          } else {
+            textEl.textContent = data.text || '';
+            textEl.style.display = 'block';
+          }
+        })
+        .catch(function() {
+          loadingEl.style.display = 'none';
+          errorEl.textContent = 'Could not load passage.';
+          errorEl.style.display = 'block';
+        });
+    });
+  });
+
+  closeBtn.addEventListener('click', hideModal);
+  backdrop.addEventListener('click', hideModal);
+  modal.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') hideModal();
+  });
+})();
+</script>
+{% endblock %}

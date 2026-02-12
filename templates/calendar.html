@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Calendar — Bible in One Year{% endblock %}
+
+{% block content %}
+<article class="calendar-page">
+  <h1>Reading plan</h1>
+  <p class="intro">Jump to any day. Days with saved reflections are marked.</p>
+
+  <div class="calendar-grid">
+    {% for item in plan %}
+      {% set d = item.day %}
+      {% set has_entry = d in entries %}
+      <a href="{{ url_for('day', day=d) }}" class="day-cell {{ 'has-entry' if has_entry else '' }}">
+        <span class="day-num">{{ d }}</span>
+        <span class="day-passages">
+          {% for p in item.passages %}
+            {% if p.start == p.end %}{{ p.book }} {{ p.start }}{% else %}{{ p.book }} {{ p.start }}–{{ p.end }}{% endif %}
+            {% if not loop.last %} · {% endif %}
+          {% endfor %}
+        </span>
+        {% if has_entry %}<span class="done" title="Has reflection">✓</span>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+</article>
+{% endblock %}
